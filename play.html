@@ -1,0 +1,8 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Pixel World Online</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><body>
+<main id="game"></main><section id="hud">
+<button id="stats" class="wood" data-act="character" aria-label="ตัวละคร"><canvas width="28" height="36" id="portrait"></canvas><div id="info"><div id="name"></div><div class="meter"><i id="hp"></i><b id="hptext"></b></div><div class="meter xp"><i id="xp"></i></div></div></button>
+<button id="zone" class="wood" data-act="map"></button><button id="money" class="wood" data-act="bag"><span id="gold"></span></button>
+<button id="task" data-act="quest"></button><div id="toast" hidden></div><div id="prompt" hidden></div>
+<div id="bar"></div><div id="touch"><div id="joy"><div id="nub"></div></div><button id="attack" aria-label="โจมตี"></button><button id="jump" aria-label="กระโดด"></button><button id="use" aria-label="โต้ตอบ"></button></div></section>
+<div id="veil" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"><header><span id="heading"></span><button aria-label="ปิด" data-act="close" id="close">×</button></header><div id="content"></div></section></div>
+<script src="world.js"></script><script src="art.js"></script><script src="ui.js"></script><script src="game.js"></script></body></html>

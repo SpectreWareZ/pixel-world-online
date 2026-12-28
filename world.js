@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), clamp=(a,b,c)=>Math.max(b,Math.min(a,c)),rnd=(x,y=0)=>{let n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)}, dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),T=16,W=120,H=96, key='pwo.v1';
+const $=id=>document.getElementById(id), clamp=(a,b,c)=>Math.max(b,Math.min(a,c)),rnd=(x,y=0)=>{let n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)}, dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),T=16,W=120,H=96, slot=new URLSearchParams(location.search).get('slot')||'', key=/^[a-f0-9-]{36}$/.test(slot)?'lunaria.save.'+slot:'pwo.v1';
 const fresh=()=>({x:552,y:808,name:'Luna',skin:0,hair:0,style:0,lv:1,hp:80,xp:0,gold:35,inv:{blade:1,cloth:1,potion:3},weapon:'blade',armor:'cloth',charm:'',quest:0,kills:0,boss:0,found:[],cool:{},time:0,quiet:false,reduced:false,custom:false});
 let p=fresh(),saveOK=true;try{let old=JSON.parse(localStorage.getItem(key));if(old&&old.inv&&Number.isFinite(old.x)&&old.hp>0)p={...p,...old}}catch{saveOK=false}
 let now=0,camX,camY,view,ctx,vw,vh,zoom,modal='',keys={},stick=[0,0],moving=0,dir=1,face=1,jump=0,swing=0,hurt=0,lock=0,fish=0,hold=false,shake=0,fx=[],objects=[],mobs=[],notice=0,saveTimer=0,step=0;
