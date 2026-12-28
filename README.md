@@ -9,10 +9,18 @@
 
 เซฟอยู่ใน LocalStorage ของเบราว์เซอร์บนเว็บไซต์ที่เล่น การเปลี่ยนเว็บไซต์หรือเครื่องจะไม่ย้ายเซฟตามไปด้วย
 
-## เปิดในเครื่อง
+## Bevy + Rust + WebAssembly
 
-เรียก `python3 -m http.server 8080 --bind 127.0.0.1` จากโฟลเดอร์นี้ แล้วเปิด http://127.0.0.1:8080/ ไม่มีขั้นตอน build
+Bevy App และ Bevy ECS รันระบบเดิน การชนกับแผนที่ผ่าน callback การไล่ล่า การโจมตี และการเกิดใหม่ของศัตรูที่ 60 ขั้นต่อวินาที ดู src/lib.rs ส่วน JavaScript ดูแล Canvas 2D, HTML, การรับอินพุต, ข้อมูลแผนที่, เควสต์, เศรษฐกิจ, รางวัล และ LocalStorage ใช้เซฟ pwo.v1 เดิม
 
-## GitHub Pages
+## สร้างและทดสอบ
 
-ใช้ branch `main` และโฟลเดอร์ `/` เป็นแหล่งเผยแพร่ ไฟล์ Phaser และฟอนต์พร้อมใบอนุญาตอยู่ใน `vendor/`
+ใช้ Rust พร้อม target wasm32-unknown-unknown และ Node.js
+
+```sh
+cargo build --locked --release --target wasm32-unknown-unknown
+cp target/wasm32-unknown-unknown/release/pixel_world.wasm ./pixel_world.wasm
+node --test tests/engine.mjs
+```
+
+เผยแพร่ผ่าน GitHub Pages จาก main ที่ / โดย commit ไฟล์ pixel_world.wasm ที่สร้างแล้วด้วย ฟอนต์และใบอนุญาตอยู่ใน vendor/ เปิดเว็บผ่าน HTTPS หรือ HTTP เนื่องจากเบราว์เซอร์ต้องโหลดโมดูล WebAssembly ผ่าน fetch

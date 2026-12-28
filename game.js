@@ -1,6 +1,6 @@
 'use strict';
 let joystickId=null,attackId=null,lag=0;
-function resetInput(){keys={};stick=[0,0];hold=false;joystickId=attackId=null;$('nub').style.transform='none'}
+function resetInput(){queuedAttack=false;keys={};stick=[0,0];hold=false;joystickId=attackId=null;$('nub').style.transform='none'}
 function audioStart(){try{if(!audio)audio=new AudioContext();if(audio.state==='suspended')audio.resume()}catch{}}
 const mobileScreen = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 let turned=false;
@@ -8,8 +8,8 @@ function fitScreen(){
  turned=mobileScreen && innerHeight>innerWidth;
  document.body.classList.toggle('turned',turned);
  resetInput();
- scene.scale.resize(turned?innerHeight:innerWidth,turned?innerWidth:innerHeight);
- resize();
+ resize(turned?innerHeight:innerWidth,turned?innerWidth:innerHeight);
+
  render(0);
 }
 async function lockLandscape(){
@@ -40,8 +40,23 @@ $('game').onpointerdown=e=>{if(modal||!view?.originWorld)return;let [x,y]=view.o
 function release(e){if(e.pointerId===joystickId){stick=[0,0];joystickId=null;$('nub').style.transform='none'}if(e.pointerId===attackId){hold=false;attackId=null}}
 window.addEventListener('pointerup',release);window.addEventListener('pointercancel',release);window.addEventListener('blur',resetInput);window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{resetInput();save()});
 }
-class Realm extends Phaser.Scene{
- create(){scene=this;world();controls();locate();fitScreen();hud();hints();render(0);if(!saveOK)say('ไม่สามารถบันทึกข้อมูลบนเบราว์เซอร์นี้');document.body.dataset.ready='true'}
- update(t,ms){let dt=Math.min(ms/1000,.1);now+=dt;notice-=dt;lag+=dt;while(lag>=1/60){tick(1/60);lag-=1/60}if(!modal){hints();render(dt)}}
+let previous;
+function frame(t){
+ const dt=Math.min((t-(previous??t))/1000,.1);previous=t;
+ now+=dt;notice-=dt;lag+=dt;
+ while(lag>=1/60){tick(1/60);lag-=1/60}
+ if(!modal){hints();render(dt)}
+ requestAnimationFrame(frame);
 }
-const game=new Phaser.Game({type:Phaser.CANVAS,parent:'game',pixelArt:true,backgroundColor:'#253644',audio:{noAudio:true},scale:{mode:Phaser.Scale.NONE,width:innerWidth,height:innerHeight},scene:Realm,banner:false});
+async function boot(){
+ const response=await fetch('pixel_world.wasm');
+ if(!response.ok)throw Error('WASM HTTP '+response.status);
+ const result=await WebAssembly.instantiate(await response.arrayBuffer(),{browser});
+ engine=result.instance.exports;
+ view=document.createElement('canvas');$('game').append(view);
+ world();mobs.forEach((m,i)=>engine.spawn_enemy(i,m.type,m.x,m.y,m.hp,m.dead));
+ controls();locate();fitScreen();hud();hints();
+ if(!saveOK)say('ไม่สามารถบันทึกข้อมูลบนเบราว์เซอร์นี้');
+ document.body.dataset.ready='true';requestAnimationFrame(frame);
+}
+boot().catch(err=>{console.error(err);$('hud').hidden=true;$('game').textContent='โหลดเกมไม่สำเร็จ กรุณารีเฟรชหน้าเว็บอีกครั้ง'});

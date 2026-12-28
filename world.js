@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), clamp=(a,b,c)=>Math.max(b,Math.min(a,c)),rnd=(x,y=0)=>{let n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)}, dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),T=16,W=120,H=96, key='pwo.v1';
 const fresh=()=>({x:552,y:808,name:'Luna',skin:0,hair:0,style:0,lv:1,hp:80,xp:0,gold:35,inv:{blade:1,cloth:1,potion:3},weapon:'blade',armor:'cloth',charm:'',quest:0,kills:0,boss:0,found:[],cool:{},time:0,quiet:false,reduced:false,custom:false});
 let p=fresh(),saveOK=true;try{let old=JSON.parse(localStorage.getItem(key));if(old&&old.inv&&Number.isFinite(old.x)&&old.hp>0)p={...p,...old}}catch{saveOK=false}
-let now=0,scene,camX,camY,view,ctx,vw,vh,zoom,modal='',keys={},stick=[0,0],moving=0,dir=1,face=1,jump=0,swing=0,hurt=0,lock=0,fish=0,hold=false,shake=0,fx=[],objects=[],mobs=[],notice=0,saveTimer=0,step=0;
+let now=0,camX,camY,view,ctx,vw,vh,zoom,modal='',keys={},stick=[0,0],moving=0,dir=1,face=1,jump=0,swing=0,hurt=0,lock=0,fish=0,hold=false,shake=0,fx=[],objects=[],mobs=[],notice=0,saveTimer=0,step=0;
 const items={blade:['ดาบนักเดินทาง','weapon',6],axe:['ขวานเหล็ก','weapon',13],sun:['ดาบอรุณ','weapon',21],moon:['ดาบจันทรา','weapon',33],cloth:['เสื้อเดินป่า','armor',0],coat:['เกราะคราม','armor',4],ruby:['เกราะทับทิม','armor',8],leaf:['จี้ใบไม้','charm',25],star:['จี้ดวงดาว','charm',55],potion:['ยาฟื้นพลัง'],wood:['ไม้'],ore:['แร่เหล็ก'],herb:['สมุนไพร'],fish:['ปลาสีเงิน'],gem:['ผลึกแสง'],core:['หัวใจมังกร']};
 const recipes={potion:{herb:2},axe:{wood:3,ore:2},coat:{wood:4,ore:4},leaf:{fish:2,herb:2},sun:{ore:5,gem:3,wood:3},ruby:{ore:6,gem:4},moon:{core:1,gem:5,ore:6}};
 const count=id=>p.inv[id]||0,add=(id,n=1)=>p.inv[id]=count(id)+n, maxHP=()=>80+(p.lv-1)*12+(items[p.charm]?.[2]||0),atk=()=>items[p.weapon][2]+p.lv*2,need=()=>p.lv*35,def=()=>items[p.armor][2];
@@ -14,7 +14,6 @@ function put(kind,x,y,w=0,h=0,id=''){let o={kind,x:x*16+8,y:y*16+8,w,h,id:id||ki
 function near(x,y,r=70){let a=[];for(let i=Math.floor((x-r)/128);i<=Math.floor((x+r)/128);i++)for(let j=Math.floor((y-r)/128);j<=Math.floor((y+r)/128);j++){let b=buckets.get(i+j*100);if(b)a.push(...b)}return a}
 const active=o=>!(p.cool[o.id]>p.time),solid=(x,y)=>['wall','water'].includes(at(x,y));
 function free(x,y,r=4){if(solid(x-r,y-2)||solid(x+r,y-2)||solid(x-r,y+2)||solid(x+r,y+2))return false;return !near(x,y).some(o=>o.w&&Math.abs(o.x-x)<o.w+r&&y>o.y-o.h-2&&y<o.y+4&&active(o))}
-function move(a,dx,dy){if(free(a.x+dx,a.y))a.x+=dx;if(free(a.x,a.y+dy))a.y+=dy}
 function monster(x,y,type=0){let hp=[23,48,75,380][type];mobs.push({x:x*16+8,y:y*16+8,home:{x:x*16+8,y:y*16+8},kind:'mob',type,hp,max:hp,cd:0,dead:0,flash:0,wind:0,seed:rnd(x,y)})}
 function world(){
 for(let [x,y,id] of [[28,46,'red'],[40,46,'blue'],[25,58,'blue'],[40,59,'red'],[31,37,'red'],[89,46,'blue'],[105,46,'red'],[91,56,'red'],[105,56,'blue'],[60,59,'blue']])put('house',x,y,44,39,id);
@@ -37,12 +36,44 @@ function sound(f,d=.09,type='square'){if(p.quiet||!audio)return;let a=audio.crea
 function pop(a,text,color='#fff5b6'){fx.push({x:a.x,y:a.y-24,text,color,life:.9})}
 function earn(n){p.xp+=n;while(p.xp>=need()){p.xp-=need();p.lv++;p.hp=maxHP();sound(760,.32);say('เลเวล '+p.lv+' • ฟื้นพลังเต็มแล้ว')}hud()}
 function leap(){if(!jump&&!modal&&!fish&&p.time>=(p.landAt||0)){jump=.55;p.landAt=p.time+.82;sound(310)}}
-function strike(){if(modal||lock>0)return;if(fish){interact();return}lock=.36;swing=.26;sound(132,.08,'sawtooth');let hit=false;for(let m of mobs){if(m.dead>p.time||dist(p,m)>(m.type===3?44:33)||solid((m.x+p.x)/2,(m.y+p.y)/2))continue;hit=true;face=m.x>=p.x?1:-1;let damage=atk()+(jump?5:0);m.hp-=damage;m.flash=.14;pop(m,'−'+damage);if(m.hp<=0){let b=m.type===3;m.dead=p.time+(b?90:24);m.wind=0;m.hp=m.max;m.x=m.home.x;m.y=m.home.y;p.kills++;p.gold+=[6,10,14,90][m.type];if(b){p.boss++;p.nextBoss=m.dead;add('core');add('gem',3);if(p.quest===4)p.quest=5}else if(m.type||Math.random()<.32)add('gem');earn([13,21,32,135][m.type]);say(b?'มังกรล้มแล้ว • ได้หัวใจมังกร + ผลึกแสง 3':'ชนะ! +'+[13,21,32][m.type]+' EXP');save()}}
-if(hit){shake=.09;sound(235);hud()}}
+let engine, queuedAttack=false;
+function strike(){
+ if(modal||lock>0)return;
+ if(fish){interact();return}
+ queuedAttack=true;
+}
+const browser={
+ clear_at:(x,y)=>+free(x,y), visible:(x,y)=>+!solid(x,y),
+ player_frame(x,y,speed,facing,direction){
+  p.x=x;p.y=y;moving=speed;
+  if(speed){step+=speed/60;dir=direction;if(facing)face=facing}
+ },
+ enemy_frame(id,x,y,hp,wind,flash,dead){Object.assign(mobs[id],{x,y,hp,wind,flash,dead})},
+ begin_swing(){lock=.36;swing=.26;sound(132,.08,'sawtooth')},
+ damage_player(hit){
+  p.hp-=hit;hurt=.8;fish=0;shake=.14;pop(p,'−'+hit,'#ff9082');sound(89);
+  if(p.hp<=0)die();hud();
+ },
+ damage_enemy(id,damage,killed){
+  const m=mobs[id];face=m.x>=p.x?1:-1;pop(m,'−'+damage);shake=.09;sound(235);
+  if(!killed)return;
+  p.kills++;p.gold+=[6,10,14,90][m.type];
+  const boss=m.type===3;
+  if(boss){p.boss++;p.nextBoss=m.dead;add('core');add('gem',3);if(p.quest===4)p.quest=5}
+  else if(m.type||Math.random()<.32)add('gem');
+  const xp=[13,21,32,135][m.type];earn(xp);
+  say(boss?'มังกรล้มแล้ว • ได้หัวใจมังกร + ผลึกแสง 3':'ชนะ! +'+xp+' EXP');save();
+ }
+};
+function simulate(){
+ const dx=stick[0]+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft));
+ const dy=stick[1]+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp));
+ const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(...stick)>.78;
+ const flags=(run?1:0)|(fish?2:0)|((queuedAttack||hold)&&!lock?4:0)|(jump?8:0)|(hurt?16:0);
+ queuedAttack=false;
+ engine.fixed_step(p.x,p.y,dx,dy,flags,p.time,atk(),def());
+}
 function die(){p.hp=maxHP();p.x=552;p.y=808;p.gold=Math.max(0,p.gold-5);fish=jump=0;hurt=2;locate();say('กลับหมู่บ้าน • ค่ารักษาไม่เกิน 5 เหรียญ');save();hud()}
-function enemies(dt){for(let m of mobs){if(m.dead>p.time)continue;let d=dist(m,p),b=m.type===3;if(d>385)continue;m.cd-=dt;m.flash-=dt;
-if(m.wind>0){m.wind-=dt;if(m.wind<=0){m.cd=b?(m.hp<190?.61:1.18):1.1;if(d<(b?54:24)&&!jump&&hurt<=0){let hit=Math.max(2,[8,12,16,28][m.type]-def());p.hp-=hit;hurt=.8;fish=0;shake=.14;pop(p,'−'+hit,'#ff9082');sound(89);if(p.hp<=0)die();hud()}}continue}
-if(d<(b?38:17)){if(m.cd<=0)m.wind=b?.67:.38;continue}let target=d<(b?174:104)&&dist(m,m.home)<220?p:m.home,ds=dist(m,target);if(ds>3){let v=dt*(b?36:22+5*m.type)/ds;move(m,(target.x-m.x)*v,(target.y-m.y)*v)}}}
 function tick(dt){if(modal)return;p.time+=dt;for(let id in p.cool)if(p.cool[id]<=p.time){let obj=objects.find(o=>o.id===id);if(obj&&dist(p,obj)<16)p.cool[id]=p.time+1;else delete p.cool[id]}saveTimer+=dt;if(saveTimer>5)save();lock=Math.max(0,lock-dt);hurt=Math.max(0,hurt-dt);swing=Math.max(0,swing-dt);jump=Math.max(0,jump-dt);shake=Math.max(0,shake-dt);if(fish){fish+=dt;if(fish>3.1){fish=0;say('ปลาหลุดไปแล้ว')}}
-let dx=stick[0]+ +(!!(keys.KeyD||keys.ArrowRight))- +(!!(keys.KeyA||keys.ArrowLeft)),dy=stick[1]+ +(!!(keys.KeyS||keys.ArrowDown))- +(!!(keys.KeyW||keys.ArrowUp)),d=Math.hypot(dx,dy);moving=d>.15&&!fish?(keys.ShiftLeft||keys.ShiftRight||Math.hypot(...stick)>.78?2:1):0;if(moving){let v=dt*(moving===2?126:76)/d;move(p,v*dx,v*dy);step+=dt*moving;if(Math.abs(dx)>.15)face=Math.sign(dx);dir=Math.abs(dy)>Math.abs(dx)?Math.sign(dy):0}if(hold&&!fish)strike();enemies(dt);for(let f of fx)f.life-=dt;fx=fx.filter(f=>f.life>0)}
+simulate();for(let f of fx)f.life-=dt;fx=fx.filter(f=>f.life>0)}
 
